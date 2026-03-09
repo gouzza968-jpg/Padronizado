@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel VIP Pro Cloud</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #6366f1; --primary-hover: #4f46e5;
+            --secondary: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --bg: #0f172a; --card-bg: #1e293b; --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f1f5f9; --text-dim: #94a3b8;
+            --gray-btn: #334155;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        body { background: var(--bg); color: var(--text-main); margin: 0; min-height: 100vh; padding-bottom: 110px; overflow-x: hidden; }
+
+        /* Auth Screen */
+        #auth-screen { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { background: var(--card-bg); width: 100%; max-width: 400px; padding: 30px; border-radius: 28px; border: 1px solid var(--card-border); text-align: center; }
+
+        header { padding: 25px 20px; text-align: center; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--card-border); display: flex; justify-content: center; align-items: center; gap: 10px; }
+        header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        nav { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 500px; background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(20px); display: flex; justify-content: space-around; padding: 12px 10px; border-radius: 24px; border: 1px solid var(--card-border); box-shadow: 0 20px 50px rgba(0,0,0,0.5); z-index: 100; }
+        nav button { background: none; border: none; color: var(--text-dim); font-size: 1.1rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 60px; }
+        nav button.active { color: var(--primary); }
+        nav button span { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; }
+
+        .container { padding: 20px; max-width: 600px; margin: auto; display: none; }
+        .container.active { display: block; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Profissional Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: var(--card-bg); padding: 20px; border-radius: 24px; border: 1px solid var(--card-border); position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--primary); opacity: 0.5; }
+        .stat-card.clickable:active { transform: scale(0.95); }
+        .stat-card h4 { margin: 0; font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+        .stat-card p { margin: 8px 0 0; font-size: 1.4rem; font-weight: 800; }
+        .stat-card i { position: absolute; right: 15px; top: 20px; opacity: 0.15; font-size: 1.2rem; }
+
+        /* Card List Behavior */
+        .section-title { font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; margin: 25px 0 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .card { background: var(--card-bg); padding: 16px; border-radius: 20px; margin-bottom: 12px; border: 1px solid var(--card-border); cursor: pointer; }
+        .actions-area { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--card-border); animation: fadeIn 0.3s ease; }
+        .card.expanded .actions-area { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .status-pill { font-size: 0.7rem; padding: 4px 12px; border-radius: 12px; font-weight: 700; }
+        .vencido-pill { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .vencendo-pill { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .ok-pill { background: rgba(16, 185, 129, 0.15); color: var(--secondary); }
+
+        .btn-main { width: 100%; padding: 16px; border-radius: 18px; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+        .btn-action { padding: 12px; border-radius: 12px; border: none; font-size: 0.75rem; cursor: pointer; flex: 1; color: white; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        input, select { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--card-border); background: rgba(15, 23, 42, 0.6); color: white; margin-bottom: 12px; outline: none; font-size: 0.9rem; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 450px; padding: 30px; border-radius: 28px; border: 1px solid var(--card-border); }
+        .nav-badge { position: absolute; top: -5px; right: 5px; background: var(--danger); color: white; font-size: 0.65rem; padding: 2px 6px; border-radius: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="auth-screen">
+    <div class="auth-card">
+        <h2 style="margin-bottom: 25px;">Painel VIP Cloud</h2>
+        <input type="email" id="login-email" placeholder="E-mail">
+        <input type="password" id="login-pass" placeholder="Senha">
+        <button class="btn-main" onclick="fazerLogin()">Entrar</button>
+        <button class="btn-main" onclick="fazerCadastro()" style="background: var(--gray-btn); margin-top: 10px;">Criar Conta</button>
+        <p id="auth-msg" style="color: var(--danger); font-size: 0.8rem; margin-top: 15px;"></p>
+    </div>
+</div>
+
+<header><h1>Painel VIP Pro</h1></header>
+
+<div id="modal-edit" class="modal-overlay">
+    <div class="modal-content">
+        <h3 style="margin-top:0">Editar Cliente</h3>
+        <input type="hidden" id="edit-idx">
+        <input type="text" id="edit-nome" placeholder="Nome">
+        <input type="tel" id="edit-tel" placeholder="Telefone (DDD + Numero)">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+            <input type="text" id="edit-user" placeholder="Usuário">
+            <input type="text" id="edit-pass" placeholder="Senha">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+            <input type="number" id="edit-venda" placeholder="Mensalidade">
+            <input type="date" id="edit-vencimento">
+        </div>
+        <select id="edit-srv"><option value="Unitv">Unitv</option><option value="IPTV">IPTV</option></select>
+        <button class="btn-main" onclick="confirmarEdicao()">Salvar</button>
+        <button class="btn-main" onclick="fecharModal()" style="background: var(--gray-btn); margin-top: 10px;">Voltar</button>
+    </div>
+</div>
+
+<div id="dashboard" class="container active">
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h4>Caixa Atual</h4>
+            <p id="saldo-total" style="color:var(--secondary)">R$ 0,00</p>
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="stat-card">
+            <h4>Lucro Previsto</h4>
+            <p id="lucro-total" style="color:var(--primary)">R$ 0,00</p>
+            <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div class="stat-card clickable" onclick="editarEstoque('Unitv')">
+            <h4>Estoque UniTV</h4>
+            <p id="cred-unitv">0</p>
+            <i class="fa-solid fa-tv"></i>
+        </div>
+        <div class="stat-card clickable" onclick="editarEstoque('IPTV')">
+            <h4>Estoque IPTV</h4>
+            <p id="cred-iptv">0</p>
+            <i class="fa-solid fa-display"></i>
+        </div>
+    </div>
+    <div class="section-title"><i class="fa-solid fa-bell"></i> Vencimentos (Até 15 dias)</div>
+    <div id="alertas"></div>
+</div>
+
+<div id="usuarios" class="container">
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom: 20px;">
+        <button class="btn-action" style="background:var(--secondary)" onclick="exportarBackup()">Exportar</button>
+        <button class="btn-action" style="background:var(--primary)" onclick="document.getElementById('import-file').click()">Importar</button>
+    </div>
+    <input type="file" id="import-file" style="display:none" onchange="importarBackup(event)">
+
+    <button class="btn-main" onclick="document.getElementById('form-novo').style.display='block'">+ Novo Cadastro</button>
+    
+    <div id="form-novo" style="display:none; margin-top:20px" class="card">
+        <input type="text" id="new-nome" placeholder="Nome Completo">
+        <input type="tel" id="new-tel" placeholder="Telefone WhatsApp">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+            <input type="text" id="new-user" placeholder="Login">
+            <input type="text" id="new-pass" placeholder="Senha">
+        </div>
+        <input type="number" id="new-venda" placeholder="Mensalidade R$">
+        <input type="date" id="new-vencimento">
+        <select id="new-srv"><option value="Unitv">Unitv</option><option value="IPTV">IPTV</option></select>
+        <button class="btn-main" onclick="salvarNovo()">Cadastrar</button>
+    </div>
+
+    <input type="text" id="search" placeholder="Filtrar clientes..." oninput="atualizarTudo()" style="margin-top:20px">
+    <div id="lista-clientes"></div>
+</div>
+
+<div id="financeiro" class="container">
+    <div class="stat-card" style="text-align:center; margin-bottom:15px">
+        <h4>Resumo Financeiro</h4>
+        <p id="fin-display" style="font-size:1.8rem">R$ 0,00</p>
+    </div>
+    <div class="card">
+        <input type="text" id="f-desc" placeholder="Motivo do Lançamento">
+        <input type="number" id="f-val" placeholder="Valor R$">
+        <select id="f-tipo"><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>
+        <button class="btn-main" onclick="lancarManualmente()">Lançar no Caixa</button>
+    </div>
+    <div id="fin-hist" style="margin-top:20px"></div>
+</div>
+
+<nav>
+    <button onclick="showTab('dashboard')" class="active"><i class="fa-solid fa-home"></i><span>Início</span><span id="badge-count" class="nav-badge">0</span></button>
+    <button onclick="showTab('usuarios')"><i class="fa-solid fa-users"></i><span>Clientes</span></button>
+    <button onclick="showTab('financeiro')"><i class="fa-solid fa-wallet"></i><span>Caixa</span></button>
+    <button onclick="auth.signOut()"><i class="fa-solid fa-sign-out-alt"></i><span>Sair</span></button>
+</nav>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAeSi28GXIp9mu40qM2E7v2Cll8T-84__E",
+        authDomain: "gestao-8cb62.firebaseapp.com",
+        databaseURL: "https://gestao-8cb62-default-rtdb.firebaseio.com/",
+        projectId: "gestao-8cb62",
+        storageBucket: "gestao-8cb62.firebasestorage.app",
+        messagingSenderId: "514364848696",
+        appId: "1:514364848696:web:ecd20e34eeb9b7802984cd"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), database = firebase.database();
+    let db = [], fin = { saldo: 0, credUnitv: 0, credIptv: 0, custo: 10, historico: [] }, currentUser = null;
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            currentUser = user;
+            document.getElementById('auth-screen').style.display = 'none';
+            database.ref('users/' + user.uid).on('value', snap => {
+                const data = snap.val() || {};
+                db = data.gestao || [];
+                fin = data.financeiro || { saldo: 0, credUnitv: 0, credIptv: 0, custo: 10, historico: [] };
+                atualizarTudo();
+            });
+        } else {
+            document.getElementById('auth-screen').style.display = 'flex';
+        }
+    });
+
+    function salvarNuvem() { if(currentUser) database.ref('users/' + currentUser.uid).set({ gestao: db, financeiro: fin }); }
+    async function fazerLogin() { try { await auth.signInWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-pass').value); } catch(e){ alert(e.message); } }
+    async function fazerCadastro() { try { await auth.createUserWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-pass').value); } catch(e){ alert(e.message); } }
+
+    function calcDias(d) { return Math.ceil((new Date(d) - new Date().setHours(0,0,0,0)) / 86400000); }
+
+    function toggleCard(el) { el.classList.toggle('expanded'); }
+
+    function atualizarTudo() {
+        const query = document.getElementById('search').value.toLowerCase();
+        const lista = document.getElementById('lista-clientes'), alertas = document.getElementById('alertas');
+        lista.innerHTML = ''; alertas.innerHTML = '';
+        
+        db.sort((a,b) => calcDias(a.vencimento) - calcDias(b.vencimento));
+
+        db.forEach((u, idx) => {
+            const dias = calcDias(u.vencimento);
+            const pill = dias <= 0 ? 'vencido-pill' : (dias <= 5 ? 'vencendo-pill' : 'ok-pill');
+            
+            // Render Dashboard (Até 15 dias)
+            if(dias <= 15) {
+                alertas.innerHTML += `
+                    <div class="card" style="padding: 12px 16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center">
+                            <b style="font-size:0.9rem">${u.cliente}</b>
+                            <div class="status-pill ${pill}">${dias <= 0 ? 'Vencido' : dias+' dias'}</div>
+                        </div>
+                    </div>`;
+            }
+
+            // Render Lista de Clientes com Ações Ocultas
+            if(u.cliente.toLowerCase().includes(query)) {
+                lista.innerHTML += `
+                    <div class="card" onclick="toggleCard(this)">
+                        <div style="display:flex; justify-content:space-between; align-items:center">
+                            <div><b>${u.cliente}</b><br><small>${u.servidor} | ${u.tel || 'Sem tel'}</small></div>
+                            <div class="status-pill ${pill}">${dias} d</div>
+                        </div>
+                        <div class="actions-area">
+                            <div style="background:rgba(0,0,0,0.2); padding:10px; border-radius:12px; font-size:0.75rem; margin-bottom:10px">
+                                <b>Login:</b> ${u.usuario || '---'} | <b>Senha:</b> ${u.senha || '---'}
+                            </div>
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px">
+                                <button class="btn-action" style="background:var(--secondary)" onclick="event.stopPropagation(); renovar(${idx})">Renovar</button>
+                                <button class="btn-action" style="background:var(--primary)" onclick="event.stopPropagation(); abrirEdicao(${idx})">Editar</button>
+                                <button class="btn-action" style="background:var(--whatsapp)" onclick="event.stopPropagation(); window.open('https://wa.me/${u.tel}')">WhatsApp</button>
+                                <button class="btn-action" style="background:var(--danger)" onclick="event.stopPropagation(); deletar(${idx})">Apagar</button>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        });
+
+        document.getElementById('saldo-total').innerText = `R$ ${fin.saldo.toFixed(2)}`;
+        document.getElementById('fin-display').innerText = `R$ ${fin.saldo.toFixed(2)}`;
+        document.getElementById('cred-unitv').innerText = fin.credUnitv;
+        document.getElementById('cred-iptv').innerText = fin.credIptv;
+        
+        let lucro = 0;
+        db.forEach(u => lucro += (parseFloat(u.venda || 35) - (fin.custo || 10)));
+        document.getElementById('lucro-total').innerText = `R$ ${lucro.toFixed(2)}`;
+        
+        const count = db.filter(u => calcDias(u.vencimento) <= 5).length;
+        document.getElementById('badge-count').innerText = count;
+        document.getElementById('badge-count').style.display = count > 0 ? 'block' : 'none';
+
+        const hist = document.getElementById('fin-hist'); hist.innerHTML = '';
+        if(fin.historico) {
+            [...fin.historico].reverse().slice(0,10).forEach(h => {
+                hist.innerHTML += `<div class="card" style="padding:10px; font-size:0.75rem"><b>${h.desc}</b>: <span class="${h.tipo === 'entrada' ? 'finance-up' : 'finance-down'}">R$ ${parseFloat(h.val).toFixed(2)}</span></div>`;
+            });
+        }
+    }
+
+    function salvarNovo() {
+        const u = {
+            id: Date.now(),
+            cliente: document.getElementById('new-nome').value,
+            tel: document.getElementById('new-tel').value,
+            vencimento: document.getElementById('new-vencimento').value,
+            venda: document.getElementById('new-venda').value,
+            servidor: document.getElementById('new-srv').value,
+            usuario: document.getElementById('new-user').value,
+            senha: document.getElementById('new-pass').value
+        };
+        db.push(u);
+        salvarNuvem();
+        document.getElementById('form-novo').style.display = 'none';
+    }
+
+    function renovar(idx) {
+        const u = db[idx];
+        if(u.servidor === 'Unitv' && fin.credUnitv <= 0) return alert("Estoque UniTV zerado!");
+        if(u.servidor === 'IPTV' && fin.credIptv <= 0) return alert("Estoque IPTV zerado!");
+        
+        let dt = new Date(u.vencimento), hoje = new Date();
+        let base = dt < hoje ? hoje : dt;
+        base.setDate(base.getDate() + 30);
+        u.vencimento = base.toISOString().split('T')[0];
+        
+        const v = parseFloat(u.venda || 35);
+        fin.saldo += v;
+        if(!fin.historico) fin.historico = [];
+        fin.historico.push({ desc: `Renovação: ${u.cliente}`, val: v, tipo: 'entrada', data: new Date().toLocaleString() });
+        if(u.servidor === 'Unitv') fin.credUnitv--; else fin.credIptv--;
+        salvarNuvem();
+    }
+
+    function abrirEdicao(idx) {
+        const u = db[idx];
+        document.getElementById('edit-idx').value = idx;
+        document.getElementById('edit-nome').value = u.cliente;
+        document.getElementById('edit-tel').value = u.tel || '';
+        document.getElementById('edit-user').value = u.usuario || '';
+        document.getElementById('edit-pass').value = u.senha || '';
+        document.getElementById('edit-venda').value = u.venda || 35;
+        document.getElementById('edit-vencimento').value = u.vencimento;
+        document.getElementById('edit-srv').value = u.servidor;
+        document.getElementById('modal-edit').style.display = 'flex';
+    }
+
+    function confirmarEdicao() {
+        const idx = document.getElementById('edit-idx').value;
+        db[idx] = {
+            ...db[idx],
+            cliente: document.getElementById('edit-nome').value,
+            tel: document.getElementById('edit-tel').value,
+            usuario: document.getElementById('edit-user').value,
+            senha: document.getElementById('edit-pass').value,
+            venda: document.getElementById('edit-venda').value,
+            vencimento: document.getElementById('edit-vencimento').value,
+            servidor: document.getElementById('edit-srv').value
+        };
+        salvarNuvem();
+        fecharModal();
+    }
+
+    function editarEstoque(s) {
+        const n = prompt(`Definir estoque ${s}:`, s === 'Unitv' ? fin.credUnitv : fin.credIptv);
+        if(n !== null) { if(s === 'Unitv') fin.credUnitv = parseInt(n); else fin.credIptv = parseInt(n); salvarNuvem(); }
+    }
+
+    function lancarManualmente() {
+        const d = document.getElementById('f-desc').value, v = parseFloat(document.getElementById('f-val').value), t = document.getElementById('f-tipo').value;
+        if(!d || isNaN(v)) return;
+        fin.saldo = t === 'entrada' ? fin.saldo + v : fin.saldo - v;
+        if(!fin.historico) fin.historico = [];
+        fin.historico.push({ desc: d, val: v, tipo: t, data: new Date().toLocaleString() });
+        salvarNuvem();
+    }
+
+    function fecharModal() { document.getElementById('modal-edit').style.display = 'none'; }
+    function deletar(idx) { if(confirm("Deseja apagar?")) { db.splice(idx, 1); salvarNuvem(); } }
+    function exportarBackup() { const b = new Blob([JSON.stringify({gestao: db, financeiro: fin})], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'backup.json'; a.click(); }
+    function importarBackup(e) { const r = new FileReader(); r.onload = (x) => { const data = JSON.parse(x.target.result); db = data.gestao || data.db || []; fin = data.financeiro || data.fin || fin; salvarNuvem(); }; r.readAsText(e.target.files[0]); }
+    function showTab(id) { document.querySelectorAll('.container').forEach(c => c.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('active')); event.currentTarget.classList.add('active'); }
+</script>
+</body>
+</html>
